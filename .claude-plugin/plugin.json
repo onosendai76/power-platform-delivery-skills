@@ -1,6 +1,6 @@
 {
   "name": "power-platform-delivery",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Open skills for AI agents to build and ship Power Platform solutions with schema discovery, scoped vertical slices and evidence for every step.",
   "author": {
     "name": "Bruno de los Ríos (Under the Platform)",

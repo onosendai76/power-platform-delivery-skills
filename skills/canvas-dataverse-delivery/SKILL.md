@@ -1,7 +1,7 @@
 ---
 name: canvas-dataverse-delivery
 description: Use when an agent builds or changes a Power Apps Canvas app backed by Dataverse (via Canvas Authoring MCP, PAC CLI or coauthoring). Enforces schema discovery before design, a minimal vertical slice, and separate evidence for compile, save, publish, runtime and read-back.
-version: 0.4.0
+version: 0.5.0
 author: Bruno de los Ríos (Under the Platform)
 license: MIT
 platforms: [linux, macos, windows]
@@ -30,6 +30,26 @@ Procedimiento para que un agente construya o modifique una app Canvas sobre Data
 2. **Preguntar antes de suponer.** Ante una ambigüedad de negocio, para y ofrece opciones. Resuelve tú lo técnico; devuelve solo las decisiones de negocio.
 3. **Cada estado tiene su prueba.** Compilado, guardado, publicado, funcionando en Player y leído de vuelta en Dataverse son hitos distintos.
 4. **El agente trabaja con los permisos de quien lo usa.** Entorno de desarrollo, rol mínimo y aprobación explícita antes de escribir o publicar.
+
+## Permisos al arrancar (pre-flight)
+
+Las reglas duras («sin URLs ni IDs en ficheros», «solo terminal», «no ejecutes código», «un solo escritor») protegen, pero si se aplican sin un permiso explícito **bloquean el trabajo legítimo**. Observado: un agente de ALM se bloqueó dos veces sin crear una solución vacía. Interpretó que no había ninguna vía de escritura autorizada, cuando importar una solución con PAC lo era. Además, buscó el publisher por el prefijo en lugar de por su nombre único. Otro especialista falló porque el proceso que lo lanzó no tenía el entorno .NET que sí tenía la terminal de la persona.
+
+Antes de lanzar el trabajo, el orquestador hace **una ronda de confirmaciones** y la persona responde una sola vez:
+
+1. **Inventario de acciones por especialista.** Para cada agente, qué va a crear o cambiar (publisher, solución, tablas, carga de datos, flujos, conexiones, app, import/export, commit) y qué queda fuera (push, publicar, activar flujos, servicios de pago).
+2. **Vía permitida para cada acción.** Por ejemplo:
+   - solución: `pac solution init` + `pack` + `import`;
+   - tabla y datos: Web API con token de `az`, leyendo la URL del entorno en tiempo de ejecución con `pac env who`;
+   - app: MCP de Canvas;
+   - flujo: definición en la solución.
+   Deja claro que **leer la URL en tiempo de ejecución está permitido**: lo prohibido es dejarla escrita en ficheros, logs o comentarios.
+3. **Recursos que ya existen.** Publisher por nombre único (no solo por prefijo), soluciones, tablas y conexiones. Reutilizar antes de crear.
+4. **Comprobación del entorno del trabajador, no del de la persona.** Ejecuta `pac`, `dotnet`, `az` y el servidor MCP desde el mismo proceso que lanza a los especialistas (gateway, dispatcher o servicio), no desde la terminal propia. Si `pac` necesita `DOTNET_ROOT`, fíjalo para todo el sistema (en macOS, `/etc/dotnet/install_location`) o en el entorno del servicio.
+5. **Puntos que siguen siendo humanos.** Consentimientos y conexiones que exigen pantalla, inicio de sesión, guardar y publicar. Se anotan como pasos humanos previstos, no como bloqueos.
+6. **Registro.** Las respuestas se escriben en el contrato del proyecto y se copian en cada brief, para que cada especialista sepa qué tiene permitido sin volver a preguntar.
+
+Lo que no esté en la ronda de confirmaciones se bloquea con **una pregunta concreta** («¿puedo importar una solución vacía UTP_X con PAC?»), no con «no hay vía autorizada». Dos bloqueos por la misma regla son señal de que falta un permiso en el pre-flight, no de que haya que reintentar.
 
 ## Procedimiento
 
@@ -75,6 +95,9 @@ Formula cada cambio como una historia de usuario con **invariantes explícitas**
 - **Parar el servidor MCP de Canvas pierde el token: reconectar exige un inicio de sesión interactivo.** El servidor guarda el token en memoria (la caché en disco puede estar vacía). Si lo paras, el siguiente `connect` queda esperando un login que nadie ve y se agota a los 300 s, reteniendo el lock MSAL compartido. Antes de una demo o charla, haz ese login con una persona delante del equipo y no en directo; no pares ni reinicies el servidor sin que haya alguien que pueda iniciar sesión. Si tu agente relanza el servidor, la primera llamada muere ("lost its stdio subprocess"): inspecciona el estado antes de reintentar y no encadenes reintentos ciegos de 5 minutos.
 - **Si la vista previa se rompe tras muchos empujes y el servidor devuelve un YAML correcto, el fallo puede estar en el borrador de coautoría.** No sigas recreando controles: cierra todas las sesiones, espera a que caduque el borrador (unos 15 minutos), reabre y comprueba la última versión guardada. En un caso real la versión guardada se veía perfecta y producción nunca estuvo afectada. Guarda versiones a menudo mientras algo funcione.
 
+- **Una regla demasiado dura bloquea tanto como un error.** Si un especialista se bloquea dos veces citando restricciones («sin URLs», «sin ejecución de código», «sin vía autorizada»), revisa el pre-flight antes de reintentar: probablemente falta un permiso explícito o una aclaración de qué significa la regla.
+- **PAC sí crea soluciones en el entorno:** `pac solution init --publisher-name <nombre único> --publisher-prefix <prefijo>` + `pac solution pack` (o `dotnet build`) + `pac solution import`. El publisher se busca por nombre único; un prefijo puede pertenecer a un publisher con otro nombre.
+
 ## Operación del MCP de Canvas y la coautoría
 
 - **Lo que se empuja por MCP vive en un borrador de la sesión, no en una versión.** En Studio, Versiones solo muestra lo guardado; lo publicado es lo último guardado y publicado. Mientras sólo haya empujes, producción no corre riesgo. No hay herramienta MCP ni comando `pac` que guarde el borrador: guardar y publicar es una acción de Studio, de una persona.
@@ -96,6 +119,8 @@ Formula cada cambio como una historia de usuario con **invariantes explícitas**
 
 ## Checklist
 
+- [ ] Pre-flight hecho: acciones, vías y pasos humanos confirmados por la persona y copiados en cada brief.
+- [ ] Entorno del trabajador comprobado (pac, dotnet, az, MCP) desde el proceso que lanza a los especialistas.
 - [ ] Alcance, esquema y autorizaciones verificados.
 - [ ] Recursos existentes reutilizados; ningún metadato adivinado; Choice con etiquetas.
 - [ ] Vertical slice con datos ficticios comprobado en Player, o límite declarado.

@@ -16,7 +16,7 @@ Lo que esas skills no cubren es el **cómo se entrega bien**: comprobar el esque
 
 | Skill | Para qué | Estado |
 |---|---|---|
-| [`canvas-dataverse-delivery`](skills/canvas-dataverse-delivery/SKILL.md) | Construir o cambiar una app Canvas sobre Dataverse con gates y evidencia | v0.4 · experimental |
+| [`canvas-dataverse-delivery`](skills/canvas-dataverse-delivery/SKILL.md) | Construir o cambiar una app Canvas sobre Dataverse con gates y evidencia | v0.5 · experimental |
 
 ## Instalación
 

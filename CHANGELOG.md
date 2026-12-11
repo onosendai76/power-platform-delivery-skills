@@ -4,6 +4,27 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 
 ## canvas-dataverse-delivery
 
+### 0.5.0 — 2026-12-11
+
+Aprendizajes del primer encargo repartido entre seis especialistas por Kanban.
+
+#### Añadido
+
+- Sección «Permisos al arrancar (pre-flight)»: una ronda de confirmaciones antes de lanzar el trabajo. Incluye:
+  - inventario de acciones por especialista;
+  - vía permitida para cada acción (la URL del entorno se puede leer en tiempo de ejecución, no guardar en ficheros);
+  - reutilización de recursos existentes;
+  - comprobación del entorno del trabajador;
+  - pasos que siguen siendo humanos.
+  Las respuestas se copian en cada brief.
+- Trampas: una regla demasiado dura bloquea tanto como un error; PAC crea soluciones con `init` + `pack` + `import`, y el publisher se busca por nombre único.
+- Checklist: pre-flight hecho y entorno del trabajador comprobado.
+
+#### Observado
+
+- Un especialista de ALM se bloqueó dos veces sin crear una solución vacía, por interpretar las restricciones como ausencia de vía autorizada.
+- Otro falló porque el proceso que lo lanzaba no tenía `DOTNET_ROOT`, aunque la terminal de la persona sí.
+
 ### 0.4.0 — 2026-12-11
 
 Aprendizajes de una entrega real de dos días con coautoría y Canvas Authoring MCP.
